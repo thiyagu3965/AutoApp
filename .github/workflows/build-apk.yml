@@ -1,0 +1,56 @@
+name: Build AutoApp APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Run unit tests and build debug APK
+        run: ./gradlew testDebugUnitTest assembleDebug --no-daemon --stacktrace
+
+      - name: Copy debug APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk AutoApp-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoApp-debug-apk
+          path: AutoApp-debug.apk
+          retention-days: 90
+
+      - name: Publish APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.0"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" AutoApp-debug.apk --clobber
+          else
+            gh release create "$TAG" AutoApp-debug.apk \
+              --title "AutoApp v1.0.0 (Oppo Pad Air & Android Auto)" \
+              --notes "Debug APK for AutoApp (Android Auto Car App Library + Oppo Pad Air landscape Car Mode). Debug builds allow all Android Auto hosts for easy testing with Headunit Reloaded / DHU." \
+              --latest
+          fi
