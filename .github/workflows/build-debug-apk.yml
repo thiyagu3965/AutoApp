@@ -1,0 +1,82 @@
+name: Build Open Headunit APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Assemble github debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+
+      - name: Install required SDK, NDK, and CMake packages
+        run: |
+          for attempt in 1 2 3; do
+            sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;3.22.1" && exit 0
+            echo "sdkmanager attempt $attempt failed; retrying in 15s..." >&2
+            sleep 15
+          done
+          echo "sdkmanager failed after 3 attempts" >&2
+          exit 1
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x ./gradlew
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleGithubDebug --no-daemon --stacktrace
+
+      - name: Prepare release APK
+        run: |
+          APK_PATH="$(ls app/build/outputs/apk/github/debug/*.apk | head -n 1)"
+          cp "$APK_PATH" AutoApp-OpenHeadunit-debug.apk
+          ls -lh AutoApp-OpenHeadunit-debug.apk
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: AutoApp-OpenHeadunit-debug
+          path: AutoApp-OpenHeadunit-debug.apk
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v4.2.2-autoapp"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" AutoApp-OpenHeadunit-debug.apk --clobber
+          else
+            gh release create "$TAG" AutoApp-OpenHeadunit-debug.apk \
+              --title "AutoApp (Open Headunit) v4.2.2 — Oppo Pad Air & Android Auto" \
+              --notes "Android Auto head-unit receiver/emulator built from upstream andreknieriem/open-headunit (GNU AGPLv3, based on commit dedd4b1). Install AutoApp-OpenHeadunit-debug.apk on your Oppo Pad Air to display Android Auto over USB or Wireless Headunit Server." \
+              --latest
+          fi
