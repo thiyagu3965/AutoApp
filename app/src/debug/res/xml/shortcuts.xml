@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="car_mode"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_car_mode_short"
+        android:shortcutLongLabel="@string/shortcut_car_mode_long">
+        <intent
+            android:action="com.indiamileage.autoapp.ACTION_CAR_MODE"
+            android:targetPackage="com.indiamileage.autoapp.debug"
+            android:targetClass="com.indiamileage.tracker.MainActivity" />
+    </shortcut>
+</shortcuts>

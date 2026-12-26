@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">AutoApp</string>
+    <string name="app_full_name">AutoApp — Android Auto &amp; Car Mode</string>
+    <string name="reminder_channel_name">Vehicle Reminders</string>
+    <string name="reminder_channel_desc">Notifications for insurance, PUC, service, and maintenance reminders</string>
+    <string name="car_app_label">AutoApp</string>
+    <string name="shortcut_car_mode_short">Car Mode</string>
+    <string name="shortcut_car_mode_long">Open Car Mode Dashboard</string>
+</resources>
